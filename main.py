@@ -100,7 +100,8 @@ def downloaded(uri):
             headers['If-None-Match'] = f.read(1024)
             logger.debug('Etag: %s' % headers['If-None-Match'])
 
-    response = httpx.get(uri, headers=headers)
+    # httpx stopped following redirects by default in 0.20
+    response = httpx.get(uri, headers=headers, follow_redirects=True)
 
     if response.status_code == 200:
         logger.info(f'File {target_file_name} updated')
@@ -115,7 +116,10 @@ def downloaded(uri):
 
         return True
 
-    logger.debug('File not modified')
+    if response.status_code == 304:
+        logger.debug('File not modified')
+    else:
+        logger.error(f'Could not download {uri}: HTTP {response.status_code}')
 
     return False
 
